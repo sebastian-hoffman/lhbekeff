@@ -27,6 +27,6 @@ test("invalid sizes, products, variants and quantities cannot be ordered", () =>
   assert.throws(() => priceCart([]));
 });
 
-test("presale remains open without a closing date", () => {
-  assert.equal(isPresaleOpen(), true);
+test("presale is closed", () => {
+  assert.equal(isPresaleOpen(), false);
 });

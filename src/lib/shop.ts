@@ -10,7 +10,7 @@ export type ProductId = (typeof PRODUCTS)[number]["id"];
 export type CartItem = { productId: ProductId; size: string; quantity: number };
 
 export function isPresaleOpen() {
-  return true;
+  return false;
 }
 
 export function priceCart(items: CartItem[]) {

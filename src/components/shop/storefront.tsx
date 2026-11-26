@@ -33,8 +33,8 @@ export function Storefront({ open }: { open: boolean }) {
       <div className={styles.announcement}>
         <span className={styles.liveDot} />
         {available ? "PREVENTA ABIERTA" : "PREVENTA FINALIZADA"}
-        <span className={styles.announcementDetail}>PREVENTA ABIERTA · HASTA NUEVO AVISO</span>
-        <span className={styles.mobileDeadline}>PREVENTA ABIERTA</span>
+        <span className={styles.announcementDetail}>{available ? "PREVENTA ABIERTA · HASTA NUEVO AVISO" : "NO SE TOMAN PEDIDOS NUEVOS"}</span>
+        <span className={styles.mobileDeadline}>{available ? "PREVENTA ABIERTA" : "PREVENTA CERRADA"}</span>
         <ArrowRight size={14} aria-hidden="true" />
       </div>
       <header className={styles.header}>
@@ -55,7 +55,7 @@ export function Storefront({ open }: { open: boolean }) {
           <Mail size={15} aria-hidden="true" />
           <span>Contacto</span>
         </a>
-        <Dialog open={cartOpen} onOpenChange={setCartOpen}>
+        {available && <Dialog open={cartOpen} onOpenChange={setCartOpen}>
           <DialogTrigger asChild>
             <button className={styles.cartButton} aria-label={`Abrir carrito, ${quantity} productos`}>
               <ShoppingBag size={19} /><span className={styles.cartText}>Mi pedido</span>
@@ -65,7 +65,7 @@ export function Storefront({ open }: { open: boolean }) {
           <DialogContent className={styles.drawer}>
             <Cart available={available} onClose={() => setCartOpen(false)} />
           </DialogContent>
-        </Dialog>
+        </Dialog>}
       </header>
 
       <main>
@@ -78,12 +78,12 @@ export function Storefront({ open }: { open: boolean }) {
           <div className={styles.heroImage}>
             <Image src={shirtImage} alt="Remera blanca de Shabat Lamroth: frente con logo y espalda con diseño de nombres formando las velas" priority sizes="100vw" />
           </div>
-          <div className={styles.heroSticker} aria-label="Precio especial de preventa: 15.000 pesos">
-            <span>DONACIÓN PREVENTA</span><strong>$15.000</strong><span>ABIERTA</span>
+          <div className={styles.heroSticker} aria-label={available ? "Precio especial de preventa: 15.000 pesos" : "Preventa finalizada"}>
+            {available ? <><span>DONACIÓN PREVENTA</span><strong>$15.000</strong><span>ABIERTA</span></> : <><span>MAJANÉ 2026</span><strong>PREVENTA</strong><span>FINALIZADA</span></>}
           </div>
           <div className={styles.heroBottom}>
-            <p>No te podés quedar sin<br /><strong>la remera de Shabat.</strong></p>
-            <a href="#productos" className={styles.primaryButton}>Quiero la mía <ArrowDown size={19} /></a>
+            <p>{available ? <>No te podés quedar sin<br /><strong>la remera de Shabat.</strong></> : <>Gracias por ser parte<br /><strong>de Majané 2026.</strong></>}</p>
+            {available && <a href="#productos" className={styles.primaryButton}>Quiero la mía <ArrowDown size={19} /></a>}
             <span className={styles.heroCaption}>NOMBRES QUE ENCIENDEN.<br />RECUERDOS QUE TE ACOMPAÑAN.</span>
           </div>
         </section>
@@ -95,7 +95,7 @@ export function Storefront({ open }: { open: boolean }) {
         <section id="productos" className={styles.collection} aria-labelledby="collection-title">
           <div className={styles.sectionHeading}>
             <div><p className={styles.eyebrow}>TRES PRODUCTOS. UNA MISMA IDENTIDAD.</p><h2 id="collection-title">Llevá Lamroth con vos.</h2></div>
-            <p>Elegí tus favoritos.<br />Aprovechá el precio de preventa.</p>
+            <p>{available ? <>Elegí tus favoritos.<br />Aprovechá el precio de preventa.</> : "La preventa finalizó. No se toman pedidos nuevos."}</p>
           </div>
           <div className={styles.productGrid}>
             {PRODUCTS.map((product, index) => <Product key={product.id} id={product.id} index={index} available={available} onCart={() => setCartOpen(true)} />)}
@@ -103,22 +103,27 @@ export function Storefront({ open }: { open: boolean }) {
         </section>
 
         <section id="preventa" className={styles.presale} aria-labelledby="presale-title">
-          <div className={styles.presaleHeadline}><p className={styles.eyebrow}>AHORA ES EL MOMENTO.</p><h2 id="presale-title">Preventa abierta.<br /><span>Hasta nuevo aviso.</span></h2><p>La preventa está abierta nuevamente.<br />Tu próximo recuerdo de Lamroth empieza acá.</p><a href="#productos" className={styles.darkButton}>Elegir mis productos <ArrowRight size={18} /></a></div>
-          <div className={styles.presaleFacts}>
+          <div className={styles.presaleHeadline}>
+            <p className={styles.eyebrow}>{available ? "AHORA ES EL MOMENTO." : "GRACIAS POR ACOMPAÑARNOS."}</p>
+            <h2 id="presale-title">{available ? <>Preventa abierta.<br /><span>Hasta nuevo aviso.</span></> : <>Preventa finalizada.<br /><span>Gracias por ser parte.</span></>}</h2>
+            <p>{available ? <>La preventa está abierta nuevamente.<br />Tu próximo recuerdo de Lamroth empieza acá.</> : "Ya no se reciben pedidos para la colección Majané 2026."}</p>
+            {available && <a href="#productos" className={styles.darkButton}>Elegir mis productos <ArrowRight size={18} /></a>}
+          </div>
+          {available && <div className={styles.presaleFacts}>
             <div><span>01</span><div><h3>Elegí lo que va con vos.</h3><p>Remera, botellita o toallón. Podés combinar productos y talles en tu pedido.</p></div></div>
             <div><span>02</span><div><h3>Asegurá tu precio de preventa.</h3><p>Pagá con transferencia o Mercado Pago. Guardá el código de tu pedido.</p></div></div>
             <div><span>03</span><div><h3>Nos vemos en Lamroth.</h3><p>Entrega en sedes de Lamroth. La fecha y la coordinación del retiro se informarán próximamente.</p></div></div>
-          </div>
+          </div>}
         </section>
 
         <section className={styles.faq} aria-labelledby="faq-title">
           <h2 id="faq-title">Antes de pedir.</h2>
           <div>
-            <details><summary>¿Qué talles tiene la remera?</summary><p>Talles 6, 8, 10, 12, 14 y 16; S, M, L, XL y 2XL. La guía con medidas para S a 2XL está disponible junto al selector de talle.</p></details>
-            <details><summary>¿Puedo comprar varios productos y talles?</summary><p>Sí. Agregá cada talle al carrito por separado y elegí la cantidad que necesitás. Podés sumar botellitas y toallones al mismo pedido.</p></details>
+            <details><summary>¿Qué talles tiene la remera?</summary><p>Talles 6, 8, 10, 12, 14 y 16; S, M, L, XL y 2XL.</p></details>
+            <details><summary>¿Puedo comprar varios productos y talles?</summary><p>La preventa finalizó y no se reciben pedidos nuevos.</p></details>
             <details><summary>¿Se puede elegir el color de la botella?</summary><p>No se elige color. La imagen muestra los acabados del producto. La botella es de aluminio, tiene 600 ml de capacidad y colgante de silicona negra.</p></details>
             <details><summary>¿Cómo recibo mi pedido?</summary><p>La entrega se realiza en sedes de Lamroth. La fecha y la coordinación del retiro se informarán próximamente. No se ofrece envío a domicilio.</p></details>
-            <details><summary>¿Hasta cuándo puedo comprar en preventa?</summary><p>La preventa está abierta hasta nuevo aviso. La disponibilidad puede cambiar.</p></details>
+            <details><summary>¿Hasta cuándo puedo comprar en preventa?</summary><p>La preventa finalizó. No se pueden crear nuevos pedidos.</p></details>
           </div>
         </section>
       </main>
@@ -158,12 +163,12 @@ function Product({ id, index, available, onCart }: { id: ProductId; index: numbe
     <article className={styles.product}>
       <div className={`${styles.productImage} ${styles[id]}`}>
         <span className={styles.productNumber}>0{index + 1}</span>
-        <span className={styles.productTag}>{id === "remera" ? "LA PROTAGONISTA" : "DONACIÓN PREVENTA"}</span>
+        <span className={styles.productTag}>{available ? (id === "remera" ? "LA PROTAGONISTA" : "DONACIÓN PREVENTA") : "PREVENTA CERRADA"}</span>
         <Image src={productImages[id]} alt={id === "remera" ? "Frente, espalda y detalle de la remera de Shabat" : product.name} sizes="(max-width: 760px) 100vw, 33vw" />
       </div>
       <div className={styles.productTitle}><h3>{product.name}</h3><strong>{formatPrice(product.priceCents)}</strong></div>
       {id !== "botella" && <p className={styles.productDescription}>{descriptions[id]}</p>}
-      {product.requiresSize && <>
+      {available && product.requiresSize && <>
         <div className={styles.sizeGuideActions}>
           <span className={styles.sizeLabel}>Talle</span>
           <Dialog open={sizeGuideOpen} onOpenChange={setSizeGuideOpen}>
@@ -227,10 +232,10 @@ function Product({ id, index, available, onCart }: { id: ProductId; index: numbe
           {sizeError && <p id="size-error" role="alert" className={styles.error}>Elegí un talle para agregar la remera.</p>}
         </fieldset>
       </>}
-      <div className={styles.productActions}>
+      {available && <div className={styles.productActions}>
         <Quantity value={quantity} onChange={setQuantity} label={`Cantidad de ${product.name}`} />
-        <button className={styles.addButton} onClick={addProduct} disabled={!available}>{available ? "Agregar al pedido" : "Preventa cerrada"}<Plus size={18} /></button>
-      </div>
+        <button className={styles.addButton} onClick={addProduct}>{"Agregar al pedido"}<Plus size={18} /></button>
+      </div>}
     </article>
   );
 }
