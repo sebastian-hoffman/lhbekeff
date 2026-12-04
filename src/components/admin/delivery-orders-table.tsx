@@ -27,6 +27,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [actionError, setActionError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [isPending, startTransition] = useTransition();
   const normalizedSearch = search.trim().toLocaleLowerCase("es");
   const filteredOrders = data.filter((order) =>
@@ -72,12 +73,13 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
 
   function downloadCsv() {
     const rows = [
-      ["Pedido", "Nombre", "Email", "Teléfono", "Fecha", "Estado de pago", "Entrega", "Productos"],
+      ["Pedido", "Nombre", "Email", "Teléfono", "Grupos", "Fecha", "Estado de pago", "Entrega", "Productos"],
       ...filteredOrders.map((order) => [
         order.code,
         order.buyerName,
         order.buyerEmail,
         order.buyerPhone,
+        order.buyerGroups.length > 0 ? order.buyerGroups.join(", ") : "N/A",
         dateFormatter.format(order.createdAt),
         order.status === "CONFIRMED" ? "Confirmado" : "Pendiente",
         order.deliveryStatus === "DELIVERED" ? "Entregado" : "Pendiente de entrega",
@@ -93,6 +95,30 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  }
+
+  async function downloadExcel() {
+    setActionError(null);
+    setExporting(true);
+    try {
+      const { createDeliveryWorkbook } = await import("@/lib/delivery-workbook");
+      const buffer = await createDeliveryWorkbook(filteredOrders);
+      const url = URL.createObjectURL(new Blob([new Uint8Array(buffer)], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `entregas-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("No se pudo generar el Excel de entregas", error);
+      setActionError("No se pudo generar el Excel de entregas. Intentá nuevamente.");
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -143,11 +169,18 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
             <Download className="size-4" />
             Descargar CSV
           </Button>
+          <Button type="button" variant="outline" onClick={downloadExcel} disabled={filteredOrders.length === 0 || exporting}>
+            <Download className="size-4" />
+            {exporting ? "Generando Excel…" : "Descargar Excel"}
+          </Button>
         </div>
       </div>
 
       <p className="text-xs text-muted-foreground">
         {filteredOrders.length} {filteredOrders.length === 1 ? "pedido" : "pedidos"} · Los rechazados no se incluyen.
+      </p>
+      <p className="text-xs text-muted-foreground">
+        En el Excel, elegí un grupo por pedido en la hoja Grupos. Los cambios quedan solo en el archivo.
       </p>
       {actionError ? <p role="alert" className="text-sm text-destructive">{actionError}</p> : null}
 
@@ -166,6 +199,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
               </TableHead>
               <TableHead>Pedido</TableHead>
               <TableHead>Comprador</TableHead>
+              <TableHead>Grupos</TableHead>
               <TableHead>Productos</TableHead>
               <TableHead>Pago</TableHead>
               <TableHead>Entrega</TableHead>
@@ -196,6 +230,9 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
                     {order.buyerEmail}
                   </a>
                   <p className="text-xs text-muted-foreground">{order.buyerPhone}</p>
+                </TableCell>
+                <TableCell>
+                  {order.buyerGroups.length > 0 ? order.buyerGroups.join(", ") : "N/A"}
                 </TableCell>
                 <TableCell className="min-w-52">
                   <ul className="space-y-1">
@@ -229,7 +266,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
               </TableRow>
             )) : (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                   No se encontraron pedidos.
                 </TableCell>
               </TableRow>

@@ -44,6 +44,7 @@ export function listDeliveryOrders() {
       buyerName: true,
       buyerEmail: true,
       buyerPhone: true,
+      buyerGroups: true,
       status: true,
       deliveryStatus: true,
       createdAt: true,

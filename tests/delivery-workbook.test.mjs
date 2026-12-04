@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import ExcelJS from "exceljs";
+import { BUYER_GROUPS } from "../src/lib/buyer-groups.ts";
+import { createDeliveryWorkbook } from "../src/lib/delivery-workbook.ts";
+
+test("Excel lists each product and assigns one selectable group per order", async () => {
+  const orders = [
+    {
+      code: "P-1",
+      buyerName: "=Nombre",
+      buyerEmail: "buyer@example.com",
+      buyerPhone: "0123",
+      buyerGroups: ["Shaiajut"],
+      status: "CONFIRMED",
+      deliveryStatus: "PENDING",
+      createdAt: new Date("2026-11-01T15:00:00Z"),
+      items: [
+        { name: "Remera", size: "S", quantity: 2 },
+        { name: "Botella", size: null, quantity: 1 },
+      ],
+    },
+    {
+      code: "P-2",
+      buyerName: "Otro",
+      buyerEmail: "otro@example.com",
+      buyerPhone: "456",
+      buyerGroups: ["Ofek", "Iajad"],
+      status: "PENDING",
+      deliveryStatus: "DELIVERED",
+      createdAt: new Date("2026-11-02T15:00:00Z"),
+      items: [{ name: "Remera", size: "XL", quantity: 1 }],
+    },
+    {
+      code: "P-3",
+      buyerName: "Sin grupo",
+      buyerEmail: "sin@example.com",
+      buyerPhone: "789",
+      buyerGroups: [],
+      status: "PENDING",
+      deliveryStatus: "PENDING",
+      createdAt: new Date("2026-11-03T15:00:00Z"),
+      items: [{ name: "Toallón", size: null, quantity: 3 }],
+    },
+  ];
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await createDeliveryWorkbook(orders));
+  const details = workbook.getWorksheet("Detalle");
+  const assignments = workbook.getWorksheet("Grupos");
+  const options = workbook.getWorksheet("Opciones");
+
+  assert.equal(details.rowCount, 5);
+  assert.equal(assignments.rowCount, 4);
+  assert.equal(details.getCell("B2").value, "=Nombre");
+  assert.equal(details.getCell("D2").value, "0123");
+  assert.equal(details.getCell("H2").value, "Remera");
+  assert.equal(details.getCell("I2").value, "S");
+  assert.equal(details.getCell("J2").value, 2);
+  assert.equal(details.getCell("H3").value, "Botella");
+  assert.equal(details.getCell("I3").value, "");
+  assert.equal(details.getCell("G4").value, "Entregado");
+  assert.equal(assignments.getCell("C3").value, "Ofek, Iajad");
+  assert.equal(assignments.getCell("D2").value, "Shaiajut");
+  assert.equal(assignments.getCell("D3").value, "");
+  assert.equal(assignments.getCell("D4").value, "");
+  for (const address of ["D2", "D3", "D4"]) {
+    assert.equal(assignments.getCell(address).dataValidation.type, "list");
+    assert.deepEqual(assignments.getCell(address).dataValidation.formulae, ["GruposDisponibles"]);
+    assert.equal(assignments.getCell(address).dataValidation.showErrorMessage, true);
+  }
+  assert.equal(options.state, "hidden");
+  assert.deepEqual(BUYER_GROUPS.map((_, i) => options.getCell(`A${i + 1}`).value), [...BUYER_GROUPS]);
+  assert.deepEqual(workbook.definedNames.model.find((name) => name.name === "GruposDisponibles").ranges,
+    [`Opciones!$A$1:$A$${BUYER_GROUPS.length}`]);
+  for (const address of ["K2", "K3", "K4", "K5"]) {
+    assert.match(details.getCell(address).value.formula, /VLOOKUP\(A\d+,Grupos!\$A:\$D,4,FALSE\)/);
+  }
+  assert.equal(details.getCell("K2").value.result, "Shaiajut");
+  assert.equal(details.getCell("K3").value.result, "Shaiajut");
+});

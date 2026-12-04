@@ -160,6 +160,12 @@ src/middleware.ts             Protege /admin/* verificando la cookie de sesión
   reutilizarse nunca) o **Rechazar**.
 - **Ingreso**: buscador reactivo (TanStack Query) por nombre, número de
   entrada o código de compra, con botón "Registrar ingreso" inmediato.
+- **Entregas**: el listado y el CSV muestran los grupos guardados para cada
+  pedido. El Excel incluye una fila por producto y respeta la búsqueda
+  del listado. En la hoja Grupos se elige un grupo por pedido; la hoja Detalle
+  lo refleja en todos sus productos. Los grupos existentes se muestran como
+  referencia: si hay uno solo se preselecciona, y si hay varios se debe elegir
+  uno. Las ediciones del Excel no actualizan el sistema.
 
 No se envían emails en ningún paso del flujo (confirmación, rechazo,
 ingreso): todo se refleja solo en el panel.
