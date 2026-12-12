@@ -29,11 +29,12 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<PickupStatusFilter>("Todos los estados");
+  const [locationFilter, setLocationFilter] = useState<PickupLocation | "ALL">("ALL");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [actionError, setActionError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const filteredOrders = filterPickupOrders(data, search, statusFilter);
+  const filteredOrders = filterPickupOrders(data, search, statusFilter, locationFilter);
   const selectedOrders = filteredOrders.filter((order) => selectedIds.has(order.id));
   const allFilteredSelected = filteredOrders.length > 0
     && filteredOrders.every((order) => selectedIds.has(order.id));
@@ -168,6 +169,24 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
             <option>Pendiente de retiro</option>
             <option>Retiro parcial</option>
             <option>Retiro completo</option>
+          </select>
+          <select
+            aria-label="Filtrar por lugar de retiro"
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+            value={locationFilter}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              const location = PICKUP_LOCATIONS.find((option) => option === value);
+              if (value === "ALL" || location) {
+                setLocationFilter(location ?? "ALL");
+                setSelectedIds(new Set());
+              }
+            }}
+          >
+            <option value="ALL">Todos los lugares</option>
+            {PICKUP_LOCATIONS.map((location) => (
+              <option key={location} value={location}>{pickupLocationLabel(location)}</option>
+            ))}
           </select>
         </div>
         <div className="flex flex-wrap items-center gap-2">

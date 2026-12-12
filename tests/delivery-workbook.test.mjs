@@ -65,6 +65,12 @@ test("Excel lists each product and assigns one selectable group per order", asyn
   assert.deepEqual(filterPickupOrders(orders, "", "Pendiente de retiro"), [orders[2]]);
   assert.deepEqual(filterPickupOrders(orders, "  OTRO@EXAMPLE.COM ", "Retiro completo"), [orders[1]]);
   assert.deepEqual(filterPickupOrders(orders, "otro", "Retiro parcial"), []);
+  assert.deepEqual(filterPickupOrders(orders, "", "Todos los estados", "FLORIDA"), [orders[0]]);
+  assert.deepEqual(filterPickupOrders(orders, "", "Todos los estados", "BENAVIDEZ"), [orders[1]]);
+  assert.deepEqual(filterPickupOrders(orders, "", "Todos los estados", "TO_BE_DEFINED"), [orders[2]]);
+  assert.deepEqual(filterPickupOrders(orders, "otro", "Retiro completo", "BENAVIDEZ"), [orders[1]]);
+  assert.deepEqual(filterPickupOrders(orders, "otro", "Retiro parcial", "BENAVIDEZ"), []);
+  assert.deepEqual(filterPickupOrders(orders, "otro", "Retiro completo", "FLORIDA"), []);
   await workbook.xlsx.load(await createDeliveryWorkbook(orders));
   const details = workbook.getWorksheet("Detalle");
   const assignments = workbook.getWorksheet("Grupos");
