@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { BUYER_GROUPS, isBuyerGroup } from "./buyer-groups";
+import { pickupLocationLabel } from "./pickup-location";
 import { pickupStatusLabel } from "./pickup-status";
 import type { DeliveryOrder } from "../server/services/purchase.service";
 
@@ -27,6 +28,7 @@ export async function createDeliveryWorkbook(orders: DeliveryOrder[]) {
     { header: "Cantidad", width: 12 },
     { header: "Retirados", width: 12 },
     { header: "Grupo asignado", width: 22 },
+    { header: "Lugar de retiro", width: 20 },
   ];
 
   const assignments = workbook.addWorksheet("Grupos", { views: [{ state: "frozen", ySplit: 1 }] });
@@ -79,13 +81,14 @@ export async function createDeliveryWorkbook(orders: DeliveryOrder[]) {
           formula: `IFERROR(IF(${groupLookup}="","",${groupLookup}),"")`,
           result: initialGroup,
         },
+        pickupLocationLabel(order.pickupLocation),
       ]);
     }
   });
 
   for (const sheet of [details, assignments]) {
     sheet.getRow(1).font = { bold: true };
-    sheet.autoFilter = { from: "A1", to: `${sheet === details ? "L" : "D"}1` };
+    sheet.autoFilter = { from: "A1", to: `${sheet === details ? "M" : "D"}1` };
   }
 
   return workbook.xlsx.writeBuffer();

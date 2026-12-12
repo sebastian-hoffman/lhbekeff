@@ -29,6 +29,12 @@ enum ProductDeliveryStatus {
   DELIVERED
 }
 
+enum PickupLocation {
+  TO_BE_DEFINED
+  FLORIDA
+  BENAVIDEZ
+}
+
 /// Un evento (ej. "Bingo Bekeff 2026"). Reutilizable año a año: para un nuevo
 /// evento se crea un nuevo registro con sus propios precios, fechas y link de
 /// pago, sin tocar código.
@@ -98,6 +104,7 @@ model Purchase {
 
   status         PurchaseStatus        @default(PENDING)
   deliveryStatus ProductDeliveryStatus @default(PENDING)
+  pickupLocation PickupLocation        @default(TO_BE_DEFINED)
 
   receiptUrl      String?
   receiptMimeType String?

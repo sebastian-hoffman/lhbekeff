@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PICKUP_LOCATIONS, pickupLocationLabel } from "@/lib/pickup-location";
 import { filterPickupOrders, pickupStatusLabel, type PickupStatusFilter } from "@/lib/pickup-status";
-import { updateProductDeliveryStatuses } from "@/server/actions/admin-purchase.actions";
+import { updatePickupLocation, updateProductDeliveryStatuses } from "@/server/actions/admin-purchase.actions";
+import type { PickupLocation } from "@/generated/prisma/enums";
 import type { DeliveryOrder } from "@/server/services/purchase.service";
 
 const dateFormatter = new Intl.DateTimeFormat("es-AR", {
@@ -49,6 +51,18 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
     });
   }
 
+  function changePickupLocation(purchaseId: string, pickupLocation: PickupLocation) {
+    setActionError(null);
+    startTransition(async () => {
+      const result = await updatePickupLocation({ purchaseId, pickupLocation });
+      if (!result.success) {
+        setActionError(result.error);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
   function toggleOrderSelection(orderId: string, selected: boolean) {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -71,7 +85,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
 
   function downloadCsv() {
     const rows = [
-      ["Pedido", "Nombre", "Email", "Teléfono", "Grupos", "Fecha", "Estado de pago", "Retiro", "Productos"],
+      ["Pedido", "Nombre", "Email", "Teléfono", "Grupos", "Fecha", "Estado de pago", "Retiro", "Productos", "Lugar de retiro"],
       ...filteredOrders.map((order) => [
         order.code,
         order.buyerName,
@@ -82,6 +96,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
         order.status === "CONFIRMED" ? "Confirmado" : "Pendiente",
         pickupStatusLabel(order),
         order.items.map((item) => `${item.quantity} x ${item.name}${item.size ? ` - Talle ${item.size}` : ""} (${item.pickedUpQuantity} retirados)`).join(", "),
+        pickupLocationLabel(order.pickupLocation),
       ]),
     ];
     const content = `\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
@@ -221,6 +236,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
               <TableHead>Productos</TableHead>
               <TableHead>Pago</TableHead>
               <TableHead>Retiro</TableHead>
+              <TableHead>Lugar de retiro</TableHead>
               <TableHead className="text-right">Acción</TableHead>
             </TableRow>
           </TableHeader>
@@ -268,6 +284,23 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
                     {pickupStatusLabel(order)}
                   </span>
                 </TableCell>
+                <TableCell>
+                  <select
+                    aria-label={`Lugar de retiro del pedido ${order.code}`}
+                    className="h-9 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
+                    value={order.pickupLocation}
+                    disabled={isPending || order.deliveryStatus === "DELIVERED"}
+                    title={order.deliveryStatus === "DELIVERED" ? "No se puede modificar un pedido retirado por completo" : undefined}
+                    onChange={(event) => {
+                      const location = PICKUP_LOCATIONS.find((value) => value === event.currentTarget.value);
+                      if (location) changePickupLocation(order.id, location);
+                    }}
+                  >
+                    {PICKUP_LOCATIONS.map((location) => (
+                      <option key={location} value={location}>{pickupLocationLabel(location)}</option>
+                    ))}
+                  </select>
+                </TableCell>
                 <TableCell className="text-right">
                   <Button
                     type="button"
@@ -284,7 +317,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
               </TableRow>
             )) : (
               <TableRow>
-                <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                   No se encontraron pedidos.
                 </TableCell>
               </TableRow>

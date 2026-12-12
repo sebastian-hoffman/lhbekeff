@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PickupLocation } from "@/generated/prisma/enums";
 import { BUYER_GROUPS } from "@/lib/buyer-groups";
 
 export const adminLoginSchema = z.object({
@@ -45,6 +46,12 @@ export const updateProductDeliveryStatusSchema = z.object({
   delivered: z.boolean(),
 });
 export type UpdateProductDeliveryStatusInput = z.infer<typeof updateProductDeliveryStatusSchema>;
+
+export const updatePickupLocationSchema = z.object({
+  purchaseId: z.cuid(),
+  pickupLocation: z.enum(PickupLocation),
+});
+export type UpdatePickupLocationInput = z.infer<typeof updatePickupLocationSchema>;
 
 export const updateProductOrderSchema = z.object({
   purchaseId: z.cuid(),

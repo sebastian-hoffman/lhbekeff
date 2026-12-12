@@ -50,6 +50,7 @@ export function listDeliveryOrders() {
       status: true,
       deliveryStatus: true,
       createdAt: true,
+      pickupLocation: true,
       items: {
         select: { id: true, name: true, size: true, quantity: true, pickedUpQuantity: true },
       },

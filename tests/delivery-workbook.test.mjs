@@ -4,6 +4,15 @@ import ExcelJS from "exceljs";
 import { BUYER_GROUPS } from "../src/lib/buyer-groups.ts";
 import { createDeliveryWorkbook } from "../src/lib/delivery-workbook.ts";
 import { filterPickupOrders, pickupStatusLabel } from "../src/lib/pickup-status.ts";
+import { updatePickupLocationSchema } from "../src/lib/validations/admin.schema.ts";
+
+test("pickup location accepts only the available locations", () => {
+  const purchaseId = "cjld2cjxh0000qzrmn831i7rn";
+  for (const pickupLocation of ["FLORIDA", "BENAVIDEZ", "TO_BE_DEFINED"]) {
+    assert.equal(updatePickupLocationSchema.safeParse({ purchaseId, pickupLocation }).success, true);
+  }
+  assert.equal(updatePickupLocationSchema.safeParse({ purchaseId, pickupLocation: "OTHER" }).success, false);
+});
 
 test("Excel lists each product and assigns one selectable group per order", async () => {
   const orders = [
@@ -15,6 +24,7 @@ test("Excel lists each product and assigns one selectable group per order", asyn
       buyerGroups: ["Shaiajut"],
       status: "CONFIRMED",
       deliveryStatus: "PENDING",
+      pickupLocation: "FLORIDA",
       createdAt: new Date("2026-11-01T15:00:00Z"),
       items: [
         { name: "Remera", size: "S", quantity: 2, pickedUpQuantity: 1 },
@@ -29,6 +39,7 @@ test("Excel lists each product and assigns one selectable group per order", asyn
       buyerGroups: ["Ofek", "Iajad"],
       status: "PENDING",
       deliveryStatus: "DELIVERED",
+      pickupLocation: "BENAVIDEZ",
       createdAt: new Date("2026-11-02T15:00:00Z"),
       items: [{ name: "Remera", size: "XL", quantity: 1, pickedUpQuantity: 1 }],
     },
@@ -40,6 +51,7 @@ test("Excel lists each product and assigns one selectable group per order", asyn
       buyerGroups: [],
       status: "PENDING",
       deliveryStatus: "PENDING",
+      pickupLocation: "TO_BE_DEFINED",
       createdAt: new Date("2026-11-03T15:00:00Z"),
       items: [{ name: "Toallón", size: null, quantity: 3, pickedUpQuantity: 0 }],
     },
@@ -70,6 +82,10 @@ test("Excel lists each product and assigns one selectable group per order", asyn
   assert.equal(details.getCell("H3").value, "Botella");
   assert.equal(details.getCell("I3").value, "");
   assert.equal(details.getCell("G4").value, "Retiro completo");
+  assert.equal(details.getCell("M2").value, "Florida");
+  assert.equal(details.getCell("M3").value, "Florida");
+  assert.equal(details.getCell("M4").value, "Benavidez");
+  assert.equal(details.getCell("M5").value, "A definir");
   assert.equal(assignments.getCell("C3").value, "Ofek, Iajad");
   assert.equal(assignments.getCell("D2").value, "Shaiajut");
   assert.equal(assignments.getCell("D3").value, "");

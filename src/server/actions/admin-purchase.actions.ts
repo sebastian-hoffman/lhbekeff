@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ProductDeliveryStatus, PurchaseStatus } from "@/generated/prisma/client";
 import { getAdminSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { pickupLocationLabel } from "@/lib/pickup-location";
 import { formatPrice, priceCart } from "@/lib/shop";
 import { deleteReceipt } from "@/lib/storage";
 import { formatTicketNumber } from "@/lib/ticket-number";
@@ -14,6 +15,7 @@ import {
   rejectPurchaseSchema,
   rejectPurchasesSchema,
   updateProductDeliveryStatusSchema,
+  updatePickupLocationSchema,
   updateProductOrderSchema,
   updatePurchaseGroupsSchema,
   recordProductPickupSchema,
@@ -23,6 +25,7 @@ import {
   type RejectPurchaseInput,
   type RejectPurchasesInput,
   type UpdateProductDeliveryStatusInput,
+  type UpdatePickupLocationInput,
   type UpdateProductOrderInput,
   type UpdatePurchaseGroupsInput,
   type RecordProductPickupInput,
@@ -293,6 +296,61 @@ export async function updatePurchaseGroups(
     });
   } catch {
     return { success: false, error: "No se pudieron guardar los grupos de la compra." };
+  }
+
+  revalidatePurchaseViews(parsed.data.purchaseId);
+  return { success: true };
+}
+
+export async function updatePickupLocation(input: UpdatePickupLocationInput): Promise<AdminActionResult> {
+  const session = await getAdminSession();
+  if (!session) return { success: false, error: "No autorizado." };
+
+  const parsed = updatePickupLocationSchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: "Seleccioná un lugar de retiro válido." };
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const purchase = await tx.purchase.findFirst({
+        where: {
+          id: parsed.data.purchaseId,
+          status: { in: [PurchaseStatus.PENDING, PurchaseStatus.CONFIRMED] },
+          items: { some: {} },
+        },
+        select: { pickupLocation: true, deliveryStatus: true },
+      });
+      if (!purchase) return { success: false as const, error: "No encontramos ese pedido." };
+      if (purchase.deliveryStatus === ProductDeliveryStatus.DELIVERED) {
+        return { success: false as const, error: "No se puede modificar un pedido retirado por completo." };
+      }
+      if (purchase.pickupLocation === parsed.data.pickupLocation) return { success: true as const };
+
+      const updated = await tx.purchase.updateMany({
+        where: {
+          id: parsed.data.purchaseId,
+          status: { in: [PurchaseStatus.PENDING, PurchaseStatus.CONFIRMED] },
+          deliveryStatus: ProductDeliveryStatus.PENDING,
+          pickupLocation: purchase.pickupLocation,
+        },
+        data: { pickupLocation: parsed.data.pickupLocation },
+      });
+      if (updated.count !== 1) {
+        return { success: false as const, error: "El pedido cambió. Actualizá la página e intentá de nuevo." };
+      }
+
+      await tx.purchaseAuditLog.create({
+        data: {
+          purchaseId: parsed.data.purchaseId,
+          actor: session.email,
+          summary: `Lugar de retiro: ${pickupLocationLabel(purchase.pickupLocation)} → ${pickupLocationLabel(parsed.data.pickupLocation)}`,
+        },
+      });
+      return { success: true as const };
+    });
+    if (!result.success) return result;
+  } catch (error) {
+    console.error("No se pudo guardar el lugar de retiro", error);
+    return { success: false, error: "No se pudo guardar el lugar de retiro." };
   }
 
   revalidatePurchaseViews(parsed.data.purchaseId);
