@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Money } from "@/components/shared/money";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { PurchaseGroupsEditor } from "@/components/admin/purchase-groups-editor";
+import { ProductOrderEditor, ProductPickupEditor } from "@/components/admin/product-order-editors";
 import { isBuyerGroup } from "@/lib/buyer-groups";
 import { categoryLabel } from "@/lib/ticket-number";
 import {
@@ -33,6 +34,7 @@ const dateFormatter = new Intl.DateTimeFormat("es-AR", {
 
 export function PurchaseDetailView({ purchase }: { purchase: PurchaseDetail }) {
   const router = useRouter();
+  const orderLocked = purchase.items.length > 0 && purchase.deliveryStatus === "DELIVERED";
   const [error, setError] = useState<string | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
@@ -94,12 +96,12 @@ export function PurchaseDetailView({ purchase }: { purchase: PurchaseDetail }) {
           <Button
             variant="outline"
             onClick={() => setRejectOpen(true)}
-            disabled={isPending || purchase.status === "REJECTED"}
+            disabled={isPending || purchase.status === "REJECTED" || orderLocked}
           >
             <XCircle className="size-4" />
             Rechazar
           </Button>
-          <Button onClick={handleConfirm} disabled={isPending || purchase.status === "CONFIRMED"}>
+          <Button onClick={handleConfirm} disabled={isPending || purchase.status === "CONFIRMED" || orderLocked}>
             <CheckCircle2 className="size-4" />
             Confirmar pago
           </Button>
@@ -132,14 +134,25 @@ export function PurchaseDetailView({ purchase }: { purchase: PurchaseDetail }) {
         </Section>
       </div>
 
-      {purchase.items.length > 0 ? <Section title="Productos · Entrega en sedes de Lamroth">
-        <div className="divide-y divide-border">
-          {purchase.items.map((item) => <div key={item.id} className="flex items-center justify-between gap-4 py-3 text-sm">
-            <div><p className="font-medium">{item.name}</p><p className="text-xs text-muted-foreground">{item.size ? `Talle ${item.size} · ` : ""}{item.quantity} × <Money cents={item.unitPriceCents} /></p></div>
-            <Money cents={item.subtotalCents} />
-          </div>)}
-        </div>
-      </Section> : <Section title="Entradas">
+      {purchase.items.length > 0 ? (
+        <>
+          <Section title="Productos · Retiro en sede">
+            <ProductOrderEditor
+              purchaseId={purchase.id}
+              items={purchase.items}
+              canEdit={purchase.deliveryStatus !== "DELIVERED"}
+            />
+          </Section>
+          <Section title="Retiro">
+            <ProductPickupEditor
+              purchaseId={purchase.id}
+              items={purchase.items}
+              delivered={purchase.deliveryStatus === "DELIVERED"}
+              rejected={purchase.status === "REJECTED"}
+            />
+          </Section>
+        </>
+      ) : <Section title="Entradas">
         <div className="divide-y divide-border">
           {purchase.tickets.map((ticket) => (
             <div key={ticket.id} className="flex items-center justify-between py-2.5 text-sm">
@@ -183,6 +196,21 @@ export function PurchaseDetailView({ purchase }: { purchase: PurchaseDetail }) {
           </div>
         </div>
       </Section>
+
+      {purchase.auditLogs.length > 0 ? (
+        <Section title="Historial">
+          <ol className="space-y-3">
+            {purchase.auditLogs.map((entry) => (
+              <li key={entry.id} className="border-b border-border pb-3 last:border-0 last:pb-0">
+                <p className="text-sm">{entry.summary}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {entry.actor} · {dateFormatter.format(entry.createdAt)}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      ) : null}
 
       <div className="flex items-center justify-between gap-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-5">
         <div>

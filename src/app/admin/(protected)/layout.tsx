@@ -9,7 +9,7 @@ import { adminLogout } from "@/server/actions/admin-auth.actions";
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/compras", label: "Compras", icon: Receipt },
-  { href: "/admin/entregas", label: "Entregas", icon: PackageCheck },
+  { href: "/admin/entregas", label: "Retiros", icon: PackageCheck },
   { href: "/admin/ingreso", label: "Ingreso", icon: ListChecks },
 ];
 

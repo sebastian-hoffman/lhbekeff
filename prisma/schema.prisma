@@ -71,9 +71,9 @@ model Purchase {
   event   Event  @relation(fields: [eventId], references: [id])
   eventId String
 
-  buyerName  String
-  buyerEmail String
-  buyerPhone String
+  buyerName   String
+  buyerEmail  String
+  buyerPhone  String
   buyerGroups String[] @default([])
 
   adultQty Int
@@ -93,10 +93,10 @@ model Purchase {
   voluntaryContributionCents Int @default(0)
   totalCents                 Int
 
-  mercadoPagoPreferenceId  String?
-  mercadoPagoCheckoutUrl   String?
+  mercadoPagoPreferenceId String?
+  mercadoPagoCheckoutUrl  String?
 
-  status PurchaseStatus @default(PENDING)
+  status         PurchaseStatus        @default(PENDING)
   deliveryStatus ProductDeliveryStatus @default(PENDING)
 
   receiptUrl      String?
@@ -111,8 +111,9 @@ model Purchase {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tickets Ticket[]
-  items   PurchaseItem[]
+  tickets   Ticket[]
+  items     PurchaseItem[]
+  auditLogs PurchaseAuditLog[]
 
   @@index([eventId, status])
   @@index([buyerEmail])
@@ -120,18 +121,31 @@ model Purchase {
 }
 
 model PurchaseItem {
-  id             String   @id @default(cuid())
-  purchaseId     String
-  purchase       Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
-  productId      String
-  name           String
-  size           String?
-  quantity       Int
-  unitPriceCents Int
-  subtotalCents  Int
+  id               String   @id @default(cuid())
+  purchaseId       String
+  purchase         Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  productId        String
+  name             String
+  size             String?
+  quantity         Int
+  pickedUpQuantity Int      @default(0)
+  unitPriceCents   Int
+  subtotalCents    Int
 
   @@index([purchaseId])
   @@map("purchase_items")
+}
+
+model PurchaseAuditLog {
+  id         String   @id @default(cuid())
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  actor      String
+  summary    String
+  createdAt  DateTime @default(now())
+
+  @@index([purchaseId, createdAt])
+  @@map("purchase_audit_logs")
 }
 
 /// Una entrada individual. Se crea con nombre + categoría en el momento de la

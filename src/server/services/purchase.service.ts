@@ -19,6 +19,8 @@ export async function listPurchases() {
       receiptMimeType: true,
       totalCents: true,
       status: true,
+      deliveryStatus: true,
+      items: { select: { id: true } },
       createdAt: true,
     },
   });
@@ -49,7 +51,7 @@ export function listDeliveryOrders() {
       deliveryStatus: true,
       createdAt: true,
       items: {
-        select: { id: true, name: true, size: true, quantity: true },
+        select: { id: true, name: true, size: true, quantity: true, pickedUpQuantity: true },
       },
     },
   });
@@ -60,7 +62,12 @@ export type DeliveryOrder = Awaited<ReturnType<typeof listDeliveryOrders>>[numbe
 export function getPurchaseById(id: string) {
   return prisma.purchase.findUnique({
     where: { id },
-    include: { tickets: { orderBy: { createdAt: "asc" } }, items: true, event: true },
+    include: {
+      tickets: { orderBy: { createdAt: "asc" } },
+      items: true,
+      event: true,
+      auditLogs: { orderBy: { createdAt: "desc" }, take: 30 },
+    },
   });
 }
 

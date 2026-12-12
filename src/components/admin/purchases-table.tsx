@@ -87,6 +87,10 @@ function receiptShareHref(token: string) {
   return `/api/shared-receipts/${encodeURIComponent(token)}`;
 }
 
+function isOrderLocked(purchase: PurchaseListItem) {
+  return purchase.items.length > 0 && purchase.deliveryStatus === "DELIVERED";
+}
+
 export function PurchasesTable({ data }: { data: PurchaseListItem[] }) {
   const router = useRouter();
   const [globalFilter, setGlobalFilter] = useState("");
@@ -297,14 +301,14 @@ export function PurchasesTable({ data }: { data: PurchaseListItem[] }) {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                disabled={purchase.status === "CONFIRMED"}
+                disabled={purchase.status === "CONFIRMED" || isOrderLocked(purchase)}
                 onSelect={() => handleConfirm(purchase)}
               >
                 <CheckCircle2 />
                 Confirmar pago
               </DropdownMenuItem>
               <DropdownMenuItem
-                disabled={purchase.status === "REJECTED"}
+                disabled={purchase.status === "REJECTED" || isOrderLocked(purchase)}
                 onSelect={() => setRejectTarget(purchase)}
               >
                 <XCircle />
@@ -416,7 +420,9 @@ export function PurchasesTable({ data }: { data: PurchaseListItem[] }) {
                 type="button"
                 variant="outline"
                 onClick={handleConfirmSelected}
-                disabled={isPending || selectedPurchases.every((purchase) => purchase.status === "CONFIRMED")}
+                disabled={isPending || selectedPurchases.every(
+                  (purchase) => purchase.status === "CONFIRMED" || isOrderLocked(purchase),
+                )}
               >
                 <CheckCircle2 className="size-4" />
                 Confirmar pago
@@ -425,7 +431,9 @@ export function PurchasesTable({ data }: { data: PurchaseListItem[] }) {
                 type="button"
                 variant="outline"
                 onClick={handleRejectSelected}
-                disabled={isPending || selectedPurchases.every((purchase) => purchase.status === "REJECTED")}
+                disabled={isPending || selectedPurchases.every(
+                  (purchase) => purchase.status === "REJECTED" || isOrderLocked(purchase),
+                )}
               >
                 <XCircle className="size-4" />
                 Rechazar

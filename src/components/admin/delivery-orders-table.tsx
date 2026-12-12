@@ -22,6 +22,11 @@ function csvCell(value: string) {
   return `"${safeValue.replaceAll('"', '""')}"`;
 }
 
+function deliveryLabel(order: DeliveryOrder) {
+  if (order.deliveryStatus === "DELIVERED") return "Retiro completo";
+  return order.items.some((item) => item.pickedUpQuantity > 0) ? "Retiro parcial" : "Pendiente de retiro";
+}
+
 export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -73,7 +78,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
 
   function downloadCsv() {
     const rows = [
-      ["Pedido", "Nombre", "Email", "Teléfono", "Grupos", "Fecha", "Estado de pago", "Entrega", "Productos"],
+      ["Pedido", "Nombre", "Email", "Teléfono", "Grupos", "Fecha", "Estado de pago", "Retiro", "Productos"],
       ...filteredOrders.map((order) => [
         order.code,
         order.buyerName,
@@ -82,15 +87,15 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
         order.buyerGroups.length > 0 ? order.buyerGroups.join(", ") : "N/A",
         dateFormatter.format(order.createdAt),
         order.status === "CONFIRMED" ? "Confirmado" : "Pendiente",
-        order.deliveryStatus === "DELIVERED" ? "Entregado" : "Pendiente de entrega",
-        order.items.map((item) => `${item.quantity} x ${item.name}${item.size ? ` - Talle ${item.size}` : ""}`).join(", "),
+        deliveryLabel(order),
+        order.items.map((item) => `${item.quantity} x ${item.name}${item.size ? ` - Talle ${item.size}` : ""} (${item.pickedUpQuantity} retirados)`).join(", "),
       ]),
     ];
     const content = `\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;
     const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `entregas-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `retiros-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -108,14 +113,14 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
       }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = `entregas-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.download = `retiros-${new Date().toISOString().slice(0, 10)}.xlsx`;
       document.body.appendChild(link);
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("No se pudo generar el Excel de entregas", error);
-      setActionError("No se pudo generar el Excel de entregas. Intentá nuevamente.");
+      console.error("No se pudo generar el Excel de retiros", error);
+      setActionError("No se pudo generar el Excel de retiros. Intentá nuevamente.");
     } finally {
       setExporting(false);
     }
@@ -151,7 +156,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
                 onClick={() => changeDeliveryStatus(selectedOrders.map((order) => order.id), true, true)}
               >
                 <PackageCheck className="size-4" />
-                Marcar entregados
+                Marcar como retirados
               </Button>
               <Button
                 type="button"
@@ -202,7 +207,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
               <TableHead>Grupos</TableHead>
               <TableHead>Productos</TableHead>
               <TableHead>Pago</TableHead>
-              <TableHead>Entrega</TableHead>
+              <TableHead>Retiro</TableHead>
               <TableHead className="text-right">Acción</TableHead>
             </TableRow>
           </TableHeader>
@@ -247,7 +252,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
                 <TableCell><StatusBadge status={order.status} /></TableCell>
                 <TableCell>
                   <span className={order.deliveryStatus === "DELIVERED" ? "font-medium text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}>
-                    {order.deliveryStatus === "DELIVERED" ? "Entregado" : "Pendiente"}
+                    {deliveryLabel(order)}
                   </span>
                 </TableCell>
                 <TableCell className="text-right">
@@ -257,10 +262,10 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
                     size="sm"
                     disabled={isPending}
                     onClick={() => changeDeliveryStatus([order.id], order.deliveryStatus !== "DELIVERED")}
-                    aria-label={order.deliveryStatus === "DELIVERED" ? `Deshacer entrega del pedido ${order.code}` : `Marcar entregado el pedido ${order.code}`}
+                    aria-label={order.deliveryStatus === "DELIVERED" ? `Deshacer retiro del pedido ${order.code}` : `Marcar retiro completo del pedido ${order.code}`}
                   >
                     {order.deliveryStatus === "DELIVERED" ? <Undo2 className="size-4" /> : <PackageCheck className="size-4" />}
-                    {order.deliveryStatus === "DELIVERED" ? "Deshacer" : "Marcar entregado"}
+                    {order.deliveryStatus === "DELIVERED" ? "Deshacer" : "Marcar retirado"}
                   </Button>
                 </TableCell>
               </TableRow>

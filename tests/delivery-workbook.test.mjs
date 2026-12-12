@@ -16,8 +16,8 @@ test("Excel lists each product and assigns one selectable group per order", asyn
       deliveryStatus: "PENDING",
       createdAt: new Date("2026-11-01T15:00:00Z"),
       items: [
-        { name: "Remera", size: "S", quantity: 2 },
-        { name: "Botella", size: null, quantity: 1 },
+        { name: "Remera", size: "S", quantity: 2, pickedUpQuantity: 1 },
+        { name: "Botella", size: null, quantity: 1, pickedUpQuantity: 0 },
       ],
     },
     {
@@ -29,7 +29,7 @@ test("Excel lists each product and assigns one selectable group per order", asyn
       status: "PENDING",
       deliveryStatus: "DELIVERED",
       createdAt: new Date("2026-11-02T15:00:00Z"),
-      items: [{ name: "Remera", size: "XL", quantity: 1 }],
+      items: [{ name: "Remera", size: "XL", quantity: 1, pickedUpQuantity: 1 }],
     },
     {
       code: "P-3",
@@ -40,7 +40,7 @@ test("Excel lists each product and assigns one selectable group per order", asyn
       status: "PENDING",
       deliveryStatus: "PENDING",
       createdAt: new Date("2026-11-03T15:00:00Z"),
-      items: [{ name: "Toallón", size: null, quantity: 3 }],
+      items: [{ name: "Toallón", size: null, quantity: 3, pickedUpQuantity: 0 }],
     },
   ];
 
@@ -57,9 +57,11 @@ test("Excel lists each product and assigns one selectable group per order", asyn
   assert.equal(details.getCell("H2").value, "Remera");
   assert.equal(details.getCell("I2").value, "S");
   assert.equal(details.getCell("J2").value, 2);
+  assert.equal(details.getCell("K2").value, 1);
+  assert.equal(details.getCell("G2").value, "Retiro parcial");
   assert.equal(details.getCell("H3").value, "Botella");
   assert.equal(details.getCell("I3").value, "");
-  assert.equal(details.getCell("G4").value, "Entregado");
+  assert.equal(details.getCell("G4").value, "Retiro completo");
   assert.equal(assignments.getCell("C3").value, "Ofek, Iajad");
   assert.equal(assignments.getCell("D2").value, "Shaiajut");
   assert.equal(assignments.getCell("D3").value, "");
@@ -73,9 +75,9 @@ test("Excel lists each product and assigns one selectable group per order", asyn
   assert.deepEqual(BUYER_GROUPS.map((_, i) => options.getCell(`A${i + 1}`).value), [...BUYER_GROUPS]);
   assert.deepEqual(workbook.definedNames.model.find((name) => name.name === "GruposDisponibles").ranges,
     [`Opciones!$A$1:$A$${BUYER_GROUPS.length}`]);
-  for (const address of ["K2", "K3", "K4", "K5"]) {
+  for (const address of ["L2", "L3", "L4", "L5"]) {
     assert.match(details.getCell(address).value.formula, /VLOOKUP\(A\d+,Grupos!\$A:\$D,4,FALSE\)/);
   }
-  assert.equal(details.getCell("K2").value.result, "Shaiajut");
-  assert.equal(details.getCell("K3").value.result, "Shaiajut");
+  assert.equal(details.getCell("L2").value.result, "Shaiajut");
+  assert.equal(details.getCell("L3").value.result, "Shaiajut");
 });

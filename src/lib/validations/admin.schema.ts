@@ -45,3 +45,23 @@ export const updateProductDeliveryStatusSchema = z.object({
   delivered: z.boolean(),
 });
 export type UpdateProductDeliveryStatusInput = z.infer<typeof updateProductDeliveryStatusSchema>;
+
+export const updateProductOrderSchema = z.object({
+  purchaseId: z.cuid(),
+  items: z.array(z.object({
+    itemId: z.cuid().optional(),
+    productId: z.enum(["remera", "botella", "toallon"]),
+    size: z.string().max(4),
+    quantity: z.number().int().min(1).max(99),
+  })).min(1).max(30),
+});
+export type UpdateProductOrderInput = z.infer<typeof updateProductOrderSchema>;
+
+export const recordProductPickupSchema = z.object({
+  purchaseId: z.cuid(),
+  items: z.array(z.object({
+    itemId: z.cuid(),
+    pickedUpQuantity: z.number().int().min(0).max(99),
+  })).min(1).max(30),
+});
+export type RecordProductPickupInput = z.infer<typeof recordProductPickupSchema>;

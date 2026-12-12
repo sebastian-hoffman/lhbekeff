@@ -20,10 +20,11 @@ export async function createDeliveryWorkbook(orders: DeliveryOrder[]) {
     { header: "Teléfono", width: 20 },
     { header: "Fecha", width: 14 },
     { header: "Estado de pago", width: 18 },
-    { header: "Entrega", width: 22 },
+    { header: "Retiro", width: 22 },
     { header: "Producto", width: 28 },
     { header: "Talle", width: 12 },
     { header: "Cantidad", width: 12 },
+    { header: "Retirados", width: 12 },
     { header: "Grupo asignado", width: 22 },
   ];
 
@@ -68,10 +69,13 @@ export async function createDeliveryWorkbook(orders: DeliveryOrder[]) {
         order.buyerPhone,
         dateFormatter.format(order.createdAt),
         order.status === "CONFIRMED" ? "Confirmado" : "Pendiente",
-        order.deliveryStatus === "DELIVERED" ? "Entregado" : "Pendiente de entrega",
+        order.deliveryStatus === "DELIVERED"
+          ? "Retiro completo"
+          : order.items.some((item) => item.pickedUpQuantity > 0) ? "Retiro parcial" : "Pendiente de retiro",
         item.name,
         item.size ?? "",
         item.quantity,
+        item.pickedUpQuantity,
         {
           formula: `IFERROR(IF(${groupLookup}="","",${groupLookup}),"")`,
           result: initialGroup,
@@ -82,7 +86,7 @@ export async function createDeliveryWorkbook(orders: DeliveryOrder[]) {
 
   for (const sheet of [details, assignments]) {
     sheet.getRow(1).font = { bold: true };
-    sheet.autoFilter = { from: "A1", to: `${sheet === details ? "K" : "D"}1` };
+    sheet.autoFilter = { from: "A1", to: `${sheet === details ? "L" : "D"}1` };
   }
 
   return workbook.xlsx.writeBuffer();
