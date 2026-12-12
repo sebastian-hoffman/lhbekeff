@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { BUYER_GROUPS, isBuyerGroup } from "./buyer-groups";
+import { pickupStatusLabel } from "./pickup-status";
 import type { DeliveryOrder } from "../server/services/purchase.service";
 
 const dateFormatter = new Intl.DateTimeFormat("es-AR", {
@@ -69,9 +70,7 @@ export async function createDeliveryWorkbook(orders: DeliveryOrder[]) {
         order.buyerPhone,
         dateFormatter.format(order.createdAt),
         order.status === "CONFIRMED" ? "Confirmado" : "Pendiente",
-        order.deliveryStatus === "DELIVERED"
-          ? "Retiro completo"
-          : order.items.some((item) => item.pickedUpQuantity > 0) ? "Retiro parcial" : "Pendiente de retiro",
+        pickupStatusLabel(order),
         item.name,
         item.size ?? "",
         item.quantity,

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import ExcelJS from "exceljs";
 import { BUYER_GROUPS } from "../src/lib/buyer-groups.ts";
 import { createDeliveryWorkbook } from "../src/lib/delivery-workbook.ts";
+import { filterPickupOrders, pickupStatusLabel } from "../src/lib/pickup-status.ts";
 
 test("Excel lists each product and assigns one selectable group per order", async () => {
   const orders = [
@@ -45,6 +46,13 @@ test("Excel lists each product and assigns one selectable group per order", asyn
   ];
 
   const workbook = new ExcelJS.Workbook();
+  assert.deepEqual(orders.map(pickupStatusLabel), ["Retiro parcial", "Retiro completo", "Pendiente de retiro"]);
+  assert.deepEqual(filterPickupOrders(orders, "", "Todos los estados"), orders);
+  assert.deepEqual(filterPickupOrders(orders, "", "Retiro parcial"), [orders[0]]);
+  assert.deepEqual(filterPickupOrders(orders, "", "Retiro completo"), [orders[1]]);
+  assert.deepEqual(filterPickupOrders(orders, "", "Pendiente de retiro"), [orders[2]]);
+  assert.deepEqual(filterPickupOrders(orders, "  OTRO@EXAMPLE.COM ", "Retiro completo"), [orders[1]]);
+  assert.deepEqual(filterPickupOrders(orders, "otro", "Retiro parcial"), []);
   await workbook.xlsx.load(await createDeliveryWorkbook(orders));
   const details = workbook.getWorksheet("Detalle");
   const assignments = workbook.getWorksheet("Grupos");

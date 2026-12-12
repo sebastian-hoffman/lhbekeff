@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { filterPickupOrders, pickupStatusLabel, type PickupStatusFilter } from "@/lib/pickup-status";
 import { updateProductDeliveryStatuses } from "@/server/actions/admin-purchase.actions";
 import type { DeliveryOrder } from "@/server/services/purchase.service";
 
@@ -22,23 +23,15 @@ function csvCell(value: string) {
   return `"${safeValue.replaceAll('"', '""')}"`;
 }
 
-function deliveryLabel(order: DeliveryOrder) {
-  if (order.deliveryStatus === "DELIVERED") return "Retiro completo";
-  return order.items.some((item) => item.pickedUpQuantity > 0) ? "Retiro parcial" : "Pendiente de retiro";
-}
-
 export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<PickupStatusFilter>("Todos los estados");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [actionError, setActionError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const normalizedSearch = search.trim().toLocaleLowerCase("es");
-  const filteredOrders = data.filter((order) =>
-    order.buyerName.toLocaleLowerCase("es").includes(normalizedSearch)
-    || order.buyerEmail.toLocaleLowerCase("es").includes(normalizedSearch),
-  );
+  const filteredOrders = filterPickupOrders(data, search, statusFilter);
   const selectedOrders = filteredOrders.filter((order) => selectedIds.has(order.id));
   const allFilteredSelected = filteredOrders.length > 0
     && filteredOrders.every((order) => selectedIds.has(order.id));
@@ -87,7 +80,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
         order.buyerGroups.length > 0 ? order.buyerGroups.join(", ") : "N/A",
         dateFormatter.format(order.createdAt),
         order.status === "CONFIRMED" ? "Confirmado" : "Pendiente",
-        deliveryLabel(order),
+        pickupStatusLabel(order),
         order.items.map((item) => `${item.quantity} x ${item.name}${item.size ? ` - Talle ${item.size}` : ""} (${item.pickedUpQuantity} retirados)`).join(", "),
       ]),
     ];
@@ -129,18 +122,38 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-sm">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
-            aria-label="Buscar pedidos por nombre o email"
-            placeholder="Buscar por nombre o email"
-            value={search}
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative w-full sm:max-w-sm">
+            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              aria-label="Buscar pedidos por nombre o email"
+              placeholder="Buscar por nombre o email"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.currentTarget.value);
+                setSelectedIds(new Set());
+              }}
+              className="pl-9"
+            />
+          </div>
+          <select
+            aria-label="Filtrar por estado de retiro"
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-auto"
+            value={statusFilter}
             onChange={(event) => {
-              setSearch(event.currentTarget.value);
-              setSelectedIds(new Set());
+              const value = event.currentTarget.value;
+              if (value === "Todos los estados" || value === "Pendiente de retiro"
+                || value === "Retiro parcial" || value === "Retiro completo") {
+                setStatusFilter(value);
+                setSelectedIds(new Set());
+              }
             }}
-            className="pl-9"
-          />
+          >
+            <option>Todos los estados</option>
+            <option>Pendiente de retiro</option>
+            <option>Retiro parcial</option>
+            <option>Retiro completo</option>
+          </select>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {selectedOrders.length > 0 ? (
@@ -252,7 +265,7 @@ export function DeliveryOrdersTable({ data }: { data: DeliveryOrder[] }) {
                 <TableCell><StatusBadge status={order.status} /></TableCell>
                 <TableCell>
                   <span className={order.deliveryStatus === "DELIVERED" ? "font-medium text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}>
-                    {deliveryLabel(order)}
+                    {pickupStatusLabel(order)}
                   </span>
                 </TableCell>
                 <TableCell className="text-right">
